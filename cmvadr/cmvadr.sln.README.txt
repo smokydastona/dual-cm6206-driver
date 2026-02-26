@@ -1,0 +1,5 @@
+This scaffold does not include a generated Visual Studio solution.
+
+In your WDK VM, create/open a driver solution named `cmvadr.sln` in this folder and add your SysVAD-based driver project(s).
+
+Keep driver sources under `cmvadr\driver\` and keep the packaging INF at `cmvadr\driver\CMVADR.inf`.

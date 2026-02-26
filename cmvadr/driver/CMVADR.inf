@@ -1,0 +1,100 @@
+; CMVADR dual-endpoint virtual audio driver (template)
+; NOTE: Replace GUIDs/IDs with your own before shipping.
+
+[Version]
+Signature="$WINDOWS NT$"
+Class=MEDIA
+ClassGuid={4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider=%ProviderName%
+DriverVer=02/25/2026,1.0.0.0
+CatalogFile=CMVADR.cat
+
+[Manufacturer]
+%ProviderName%=Models,NTamd64
+
+[Models.NTamd64]
+%CMVADR_Game.DeviceDesc%=CMVADR_Game_Install, ROOT\CMVADR_GAME
+%CMVADR_Shaker.DeviceDesc%=CMVADR_Shaker_Install, ROOT\CMVADR_SHAKER
+
+; -------------------------
+; GAME ENDPOINT
+; -------------------------
+[CMVADR_Game_Install]
+CopyFiles=CMVADR.CopyList
+AddReg=CMVADR_Game.AddReg
+
+[CMVADR_Game_Install.Services]
+AddService=CMVADR_Game,0x00000002,CMVADR_Service_Inst
+
+[CMVADR_Game.AddReg]
+HKR,,FriendlyName,,%CMVADR_Game.FriendlyName%
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,WaveRT,,1
+
+[CMVADR_Game.Interfaces]
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_CMVADR_GAME%,CMVADR_Game.Interface
+
+[CMVADR_Game.Interface]
+AddReg=CMVADR_Game.Interface.AddReg
+
+[CMVADR_Game.Interface.AddReg]
+HKR,,FriendlyName,,%CMVADR_Game.FriendlyName%
+
+; -------------------------
+; SHAKER ENDPOINT
+; -------------------------
+[CMVADR_Shaker_Install]
+CopyFiles=CMVADR.CopyList
+AddReg=CMVADR_Shaker.AddReg
+
+[CMVADR_Shaker_Install.Services]
+AddService=CMVADR_Shaker,0x00000002,CMVADR_Service_Inst
+
+[CMVADR_Shaker.AddReg]
+HKR,,FriendlyName,,%CMVADR_Shaker.FriendlyName%
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,WaveRT,,1
+
+[CMVADR_Shaker.Interfaces]
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_CMVADR_SHAKER%,CMVADR_Shaker.Interface
+
+[CMVADR_Shaker.Interface]
+AddReg=CMVADR_Shaker.Interface.AddReg
+
+[CMVADR_Shaker.Interface.AddReg]
+HKR,,FriendlyName,,%CMVADR_Shaker.FriendlyName%
+
+; -------------------------
+; SERVICE
+; -------------------------
+[CMVADR_Service_Inst]
+DisplayName=%CMVADR.ServiceName%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%12%\CMVADR.sys
+
+; -------------------------
+; FILES
+; -------------------------
+[DestinationDirs]
+CMVADR.CopyList=12
+
+[CMVADR.CopyList]
+CMVADR.sys
+
+; -------------------------
+; STRINGS
+; -------------------------
+[Strings]
+ProviderName="YourName"
+CMVADR.ServiceName="CMVADR Virtual Audio Driver"
+CMVADR_Game.DeviceDesc="Virtual Game Audio"
+CMVADR_Shaker.DeviceDesc="Virtual Shaker Audio"
+CMVADR_Game.FriendlyName="Virtual Game Audio"
+CMVADR_Shaker.FriendlyName="Virtual Shaker Audio"
+
+KSCATEGORY_AUDIO="{6994AD04-93EF-11D0-A3CC-00A0C9223196}"
+KSNAME_CMVADR_GAME="CMVADR_Game"
+KSNAME_CMVADR_SHAKER="CMVADR_Shaker"
+Proxy.CLSID="{17CCA71B-ECD7-11D0-B908-00A0C9223196}"
