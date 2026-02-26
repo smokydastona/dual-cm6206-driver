@@ -101,6 +101,59 @@ Preferred patterns:
 - KMDF control devices: store endpoint id in the WDF device context (this repo already does that).
 - WDM control devices: store endpoint id in `DeviceObject->DeviceExtension` (this repo does that in `driver/control_wdm.cpp`).
 
+## Classic SysVAD (Option A) — exact patch points
+
+For the classic SysVAD lineage, the render write path is still:
+- `CMiniportWaveRTStream::WriteBytes(...)`
+
+The only two decisions you must make are:
+1) how the stream determines whether it belongs to **Game** or **Shaker**
+2) where to call the ingest helper
+
+### 1) Propagate endpoint id into the miniport instance
+
+In your SysVAD fork, add a small field to your WaveRT miniport object (or a shared base class) that identifies the endpoint:
+
+```cpp
+// In your WaveRT miniport class (or base):
+ULONG m_CmvadrEndpointId; // 0=Game, 1=Shaker
+```
+
+Then, in the two factory functions (the ones you already have):
+- `CreateMiniportWaveRT_Game(...)` sets `m_CmvadrEndpointId = CMVADR_ENDPOINT_GAME`
+- `CreateMiniportWaveRT_Shaker(...)` sets `m_CmvadrEndpointId = CMVADR_ENDPOINT_SHAKER`
+
+This is the cleanest way to make `WriteBytes()` choose GAME vs SHAKER without relying on filenames, GUID lookups, or global pointers.
+
+### 2) One-liner patch in WriteBytes
+
+In the file that defines `CMiniportWaveRTStream::WriteBytes(...)` (classic SysVAD often calls it `minwavertstream.cpp`), add:
+
+```cpp
+#include "endpoints.h"  // from this repo’s cmvadr/driver/
+```
+
+Then inside `WriteBytes(...)`, after you’ve confirmed `m_pMiniport` is valid (and before returning success), add exactly:
+
+```cpp
+auto* mp = reinterpret_cast<CMiniportWaveRT_Base*>(m_pMiniport);
+CmvadrIngestRenderBytes(mp->m_CmvadrEndpointId, Buffer, ByteCount);
+```
+
+That’s the entire WaveRT → ring-buffer integration.
+
+### (Optional but recommended) Keep GET_FORMAT truthful
+
+Your user-mode router calls `IOCTL_CMVADR_GET_FORMAT` and expects an accurate format.
+
+Classic SysVAD negotiates format during stream initialization / format set. At the point where SysVAD commits the final `WAVEFORMATEX/WAVEFORMATEXTENSIBLE` for the render stream, call:
+
+```cpp
+CmvadrSetEndpointFormat(mp->m_CmvadrEndpointId, sampleRate, bitsPerSample, channels);
+```
+
+So the IOCTL read side and the renderer stay consistent.
+
 ## Build output expectations (in your WDK VM)
 After the SysVAD fork work is done, the artifacts you drop back into this repo are:
 - `CMVADR.sys`
